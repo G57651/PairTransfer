@@ -1,0 +1,9 @@
+*.log
+*.exe
+*.tar.gz
+smb-state.txt
+win-conn.txt
+mac-conn.txt
+pairings.txt
+__pycache__/
+.DS_Store
