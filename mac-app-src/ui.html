@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMB 双向互访助手</title>
+<style>
+:root{--blue:#2563eb;--green:#15803d;--amber:#b45309;--gray:#6b7280;--line:#e3e6ea;--lbl:88px;--lbl2:52px}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;color:#111827;-webkit-font-smoothing:antialiased;user-select:none;overflow-x:hidden}
+/* 隐藏滚动条外观,保留滚动能力 */
+html,body{scrollbar-width:none}
+::-webkit-scrollbar{width:0;height:0;background:transparent}
+input{user-select:text}
+.wrap{max-width:720px;margin:0 auto;padding:16px 20px 24px}
+header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0 12px}
+h1{font-size:19px;margin:0;font-weight:700;white-space:nowrap}
+.sub{font-size:12px;color:var(--gray);white-space:nowrap}
+
+/* 状态条:固定最小高度,文本变化不引起下方窜行 */
+.pill{display:flex;gap:8px;align-items:flex-start;min-height:34px;padding:7px 12px;border-radius:9px;background:#fff;border:1px solid var(--line);font-size:12.5px;margin:6px 0;line-height:1.5;overflow-wrap:anywhere}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px;margin-top:5px;background:#9ca3af}
+.pill.ok .dot{background:#16a34a}.pill.warn .dot{background:#d97706}
+.pill.ok{color:#14532d}.pill.warn{color:#92400e}
+
+/* 顶部常驻提醒:共享状态 + Windows 连接状态 */
+.notices{display:flex;flex-direction:column;gap:6px;margin:4px 0 2px}
+.notice{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:12.5px;line-height:1.5;overflow-wrap:anywhere;transition:background .2s,border-color .2s,color .2s}
+.ndot{width:8px;height:8px;border-radius:50%;flex:0 0 8px;margin-top:5px;background:#9ca3af}
+.nlabel{flex:0 0 auto;font-weight:600;color:#374151}
+.ntext{flex:1 1 auto;min-width:0}
+.notice.ok{background:#f0fdf4;border-color:#bbf7d0;color:#14532d}
+.notice.ok .ndot{background:#16a34a}
+.notice.ok .nlabel{color:#15803d}
+.notice.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.notice.warn .ndot{background:#d97706}
+.notice.info{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}
+.notice.info .ndot{background:#2563eb}
+.notice.info .nlabel{color:#1d4ed8}
+.notice.mute{color:#6b7280}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:12px 14px 10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card h2{font-size:13px;margin:0 0 10px;font-weight:600;color:#111827;line-height:1.5}
+.card h2 .n{display:inline-flex;width:18px;height:18px;border-radius:6px;background:#eef2ff;color:#3730a3;font-size:11px;align-items:center;justify-content:center;margin-right:6px;vertical-align:-3px}
+
+/* 表单网格:标签列固定宽,输入框列等宽,跨行严格对齐 */
+.grid{display:grid;gap:8px;align-items:center;margin:8px 0}
+.g1{grid-template-columns:var(--lbl) minmax(0,1fr) auto}
+.g2{grid-template-columns:var(--lbl) minmax(0,1fr) var(--lbl2) minmax(0,1fr) auto}
+label{font-size:12.5px;color:#4b5563;text-align:right;white-space:nowrap;line-height:1.4}
+input[type=text],input[type=password]{width:100%;min-width:0;padding:8px 10px;border:1px solid #d5d9df;border-radius:8px;font-size:13px;background:#fff;outline:none;font-family:inherit;line-height:1.4}
+input:focus{border-color:#93b4f5;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+input::placeholder{color:#9aa3af}
+button{padding:8px 14px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-size:13px;font-weight:500;cursor:pointer;transition:filter .15s;font-family:inherit;white-space:nowrap;line-height:1.4}
+button:hover{filter:brightness(.96)}
+button:active{transform:translateY(.5px)}
+button.gray{background:#eef0f3;color:#374151}
+button.gray:hover{background:#e5e8ec;filter:none}
+button:disabled{opacity:.55;cursor:default}
+.btnrow{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
+.url{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#0b6b34;background:#f0fdf4;border:1px dashed #bbe7c8;border-radius:8px;padding:8px 10px;margin-top:10px;cursor:pointer;overflow-wrap:anywhere;line-height:1.5}
+.url:hover{background:#e9fbf0}
+.hint{font-size:11.5px;color:#6b7280;margin:6px 0 0;line-height:1.55;overflow-wrap:anywhere}
+.hint a{color:var(--blue);text-decoration:none;cursor:pointer}
+.hint a:hover{text-decoration:underline}
+.logbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px}
+.logbar b{font-size:13px}
+#log{background:#0f172a;color:#dbe3ee;font:11.5px/1.55 ui-monospace,Menlo,monospace;padding:12px;border-radius:10px;height:90px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:rgba(17,24,39,.94);color:#fff;padding:9px 16px;border-radius:10px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;max-width:82%;box-shadow:0 8px 24px rgba(0,0,0,.22);line-height:1.5;z-index:60;overflow-wrap:anywhere}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 窄窗口:改为单列堆叠,标签左对齐,避免挤压穿模 */
+@media (max-width:620px){
+  .g1,.g2{grid-template-columns:1fr}
+  label{text-align:left}
+  .g1 > button{justify-self:start}
+  .btnrow{justify-content:stretch}
+  .btnrow button{flex:1 1 auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>SMB 双向互访助手</h1><span class="sub">Mac ↔ Windows · macOS 原生版</span></header>
+
+<div class="notices">
+  <div class="notice" id="nShare"><span class="ndot"></span><span class="nlabel">共享提醒</span><span class="ntext">检查中…</span></div>
+  <div class="notice" id="nMount"><span class="ndot"></span><span class="nlabel">挂载提醒</span><span class="ntext">检查中…</span></div>
+  <div class="notice" id="nClient"><span class="ndot"></span><span class="nlabel">连接提醒</span><span class="ntext">检查中…</span></div>
+</div>
+
+<div class="pill" id="pA"><span class="dot"></span><span class="t">① Mac → Windows:检查中…</span></div>
+<div class="pill" id="pB"><span class="dot"></span><span class="t">② Windows → Mac:检查中…</span></div>
+<div class="pill" id="pC"><span class="dot"></span><span class="t">③ Windows 连接我的共享:检查中…</span></div>
+
+<div class="card">
+<h2><span class="n">1</span>把 Mac 共享给 Windows(Windows 用资源管理器访问、编辑)</h2>
+<div class="grid g1">
+  <label for="folder">文件夹</label>
+  <input type="text" id="folder" placeholder="留空则默认共享「公共」文件夹,或点“浏览…”选择">
+  <button class="gray" onclick="pickFolder(this)">浏览…</button>
+</div>
+<div class="btnrow"><button class="gray" onclick="revertSmb(this)">一键还原 SMB 环境</button><button class="gray" id="refreshShares" style="display:none" onclick="refreshShares(this)">刷新共享状态</button><button onclick="setup(this)">一键配置 SMB 共享</button></div>
+<div class="url" id="url" onclick="copyUrl(this)" title="点击复制">Windows 访问地址:检查中…</div>
+<p class="hint">上方为 Windows 资源管理器地址栏要输入的地址(共享生效后自动复制)。Mac 端链接为 <b id="smbHint">smb://IP/共享名</b> ,使用系统实际 SMB 共享名。登录用 Mac 账号和密码,勾选“记住凭据”后免输。</p>
+</div>
+
+<div class="card">
+<h2><span class="n">2</span>把 Windows 的共享挂到 Mac(在 Finder 中像本地磁盘一样编辑)</h2>
+<div class="grid g2">
+  <label for="winAddr">Windows 地址</label>
+  <input type="text" id="winAddr" placeholder="192.168.1.23 或主机名">
+  <label for="winShare">共享名</label>
+  <input type="text" id="winShare" placeholder="Windows 端的共享名">
+  <button class="gray" onclick="testWindows(this)">测试</button>
+</div>
+<div class="grid g1">
+  <label for="winUser">账号</label>
+  <input type="text" id="winUser" placeholder="可选，如 Windows 用户名或 DOMAIN\用户名">
+  <span></span>
+</div>
+<div class="btnrow"><button class="gray" onclick="unmountWindows(this)">断开挂载</button><button onclick="mountWindows(this)">挂载到 /Volumes</button></div>
+<p class="hint">Windows 端先完成“一键配置 SMB 共享”。挂载时 macOS 会弹出系统登录框,请在那里输入 Windows 密码;本应用不会保存密码。若系统提示连接检测或共享状态受限,请到 <a href="#" onclick="openPrivacy();return false;">系统设置 → 隐私与安全性 → 完全磁盘访问权限</a> 允许本应用后重新打开。</p>
+</div>
+
+<div class="logbar"><b>操作日志</b><button class="gray" onclick="quit(this)">退出程序</button></div>
+<div id="log"></div>
+</div>
+<div id="toast"></div>
+<div id="confirmHost"></div>
+<script>
+const $ = id => document.getElementById(id);
+let seq = 0, pending = {};
+function api(action, args) {
+  return new Promise(resolve => {
+    const id = ++seq;
+    pending[id] = resolve;
+    try { window.webkit.messageHandlers.api.postMessage({ id, action, args: args || {} }); }
+    catch (e) { delete pending[id]; resolve({ ok: false, message: '与程序通信失败' }); }
+  });
+}
+window.__reply = function (id, obj) { const r = pending[id]; if (r) { delete pending[id]; r(obj); } };
+
+let toastTimer = null;
+let confirmResolver = null;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), String(msg).length > 60 ? 6500 : 2800);
+}
+function askConfirm(message) {
+  return new Promise(resolve => {
+    const host = $('confirmHost');
+    host.textContent = '';
+    const mask = document.createElement('div');
+    mask.style.cssText = 'position:fixed;inset:0;background:rgba(17,24,39,.38);display:flex;align-items:center;justify-content:center;z-index:80;padding:20px';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border-radius:12px;padding:18px 18px 14px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25);font-size:13px;line-height:1.65;color:#111827';
+    const text = document.createElement('div');
+    text.textContent = message;
+    text.style.cssText = 'white-space:pre-wrap;margin-bottom:14px';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:flex-end;gap:8px';
+    const cancel = document.createElement('button');
+    cancel.className = 'gray';
+    cancel.textContent = '取消';
+    const ok = document.createElement('button');
+    ok.textContent = '继续';
+    const finish = value => {
+      document.removeEventListener('keydown', onKey);
+      host.textContent = '';
+      if (confirmResolver) { const r = confirmResolver; confirmResolver = null; r(value); }
+    };
+    const onKey = event => {
+      if (event.key === 'Escape') finish(false);
+      else if (event.key === 'Enter') finish(true);
+    };
+    cancel.onclick = () => finish(false);
+    ok.onclick = () => finish(true);
+    mask.onclick = event => { if (event.target === mask) finish(false); };
+    row.append(cancel, ok);
+    box.append(text, row);
+    mask.appendChild(box);
+    host.appendChild(mask);
+    confirmResolver = resolve;
+    document.addEventListener('keydown', onKey);
+    ok.focus();
+  });
+}
+function setPill(id, s) {
+  const el = $(id);
+  el.className = 'pill ' + (s.ok ? 'ok' : (s.warn ? 'warn' : ''));
+  el.querySelector('.t').textContent = s.text;
+}
+function setNotice(id, cls, text) {
+  const el = $(id);
+  el.className = 'notice ' + cls;
+  el.querySelector('.ntext').textContent = text;
+}
+
+let prevShareOn = null, prevMountOn = null, prevClientOn = null;
+function updateNotices(s) {
+  const shareOn = !!s.shareOk, shareWarn = !!s.shareWarn, queryError = !!s.shareQueryError;
+  if (shareOn) {
+    setNotice('nShare', 'ok', '已开启共享:「' + (s.share || '') + '」 → ' + (s.folder || '')
+      + ' · Windows 地址 ' + s.unc);
+  } else if (queryError) {
+    setNotice('nShare', 'warn', s.shareQueryStale
+      ? '共享状态未能实时读取,当前显示上次结果。可点“刷新共享状态”重新验证。'
+      : '无法读取系统共享列表:可点“刷新共享状态”授权读取,或在完全磁盘访问权限中允许本应用(点击此提醒可刷新)');
+  } else if (s.stateError) {
+    setNotice('nShare', 'warn', '配置记录损坏:请先保留 ~/Library/Application Support/PairTransfer/smb-state.txt 再联系支持,不要直接点击还原');
+  } else if (shareWarn) {
+    setNotice('nShare', 'warn', '有共享配置记录,但当前未生效:「文件共享」未开启或共享点丢失,可点“一键还原”后重新配置');
+  } else {
+    setNotice('nShare', 'mute', '尚未开启共享:点“一键配置 SMB 共享”即可开启(未选择文件夹时默认共享「公共」文件夹)');
+  }
+  const refreshHint = !!s.needsShareRefresh;
+  $('nShare').onclick = (queryError || refreshHint) ? refreshShares : null;
+  $('nShare').style.cursor = (queryError || refreshHint) ? 'pointer' : 'default';
+
+  const mount = s.mount || {};
+  const mountOn = !!mount.active;
+  const mountWarn = !!(s.b && s.b.warn);
+  if (mountOn) {
+    setNotice('nMount', 'ok', 'Windows 共享已挂载于 ' + (mount.volume || '/Volumes') + ' · 可直接在 Finder 中编辑');
+  } else if (mountWarn) {
+    setNotice('nMount', 'warn', (s.b && s.b.text ? s.b.text : '有连接记录,但当前未挂载') + ' · 可重新挂载或断开');
+  } else {
+    setNotice('nMount', 'mute', '尚未挂载 Windows 共享:填写 Windows 地址和共享名后点“挂载到 /Volumes”');
+  }
+
+  const cl = s.clients || {};
+  const clientOn = !!cl.active;
+  if (clientOn) {
+    const ips = cl.ips || [], users = cl.users || [];
+    const who = ips.length ? ips.join('、') : ('用户 ' + users.join('、'));
+    const extra = (cl.count > 0) ? ' · ' + cl.count + ' 个连接' : '';
+    setNotice('nClient', 'info', 'Windows 已连接:来自 ' + who + extra);
+  } else if (s.connDetectBlocked) {
+    setNotice('nClient', 'warn', '连接检测受限:请到 系统设置 → 隐私与安全性 → 完全磁盘访问权限 中添加本应用,然后退出并重新打开');
+  } else {
+    setNotice('nClient', 'mute', '暂无 Windows 连接:Windows 访问共享后,这里会实时提示');
+  }
+
+  if (prevShareOn !== null && !prevShareOn && shareOn) {
+    toast('共享已开启,Windows 可通过 ' + s.unc + ' 访问');
+  }
+  if (prevMountOn !== null && !prevMountOn && mountOn) {
+    toast('Windows 共享已挂载于 ' + (mount.volume || '/Volumes'));
+  }
+  if (prevClientOn !== null && !prevClientOn && clientOn) {
+    toast('Windows 已连接:来自 ' + ((cl.ips && cl.ips.length) ? cl.ips.join('、') : '本机用户'));
+  }
+  prevShareOn = shareOn;
+  prevMountOn = mountOn;
+  prevClientOn = clientOn;
+}
+
+let lastStatus = null, lastCopied = '', prefilled = false, connPrefilled = false;
+let refreshing = false, actionBusy = false;
+// 日志区高度随内容行数自适应:最少 90px,最多撑满窗口剩余空间(窗口尺寸固定)
+function fitLog() {
+  const lg = $('log');
+  lg.style.height = 'auto';
+  const avail = Math.max(90, Math.floor(window.innerHeight - lg.getBoundingClientRect().top - 24));
+  lg.style.height = Math.min(avail, Math.max(90, lg.scrollHeight)) + 'px';
+}
+async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    let s;
+    try { s = await api('status'); } catch (e) { return; }
+    if (!s || !s.a) return;
+    lastStatus = s;
+    setPill('pA', s.a); setPill('pB', s.b); setPill('pC', s.c);
+    updateNotices(s);
+    $('url').textContent = 'Windows 访问地址: ' + s.unc + '    (文件夹: ' + s.folder + ')';
+    $('smbHint').textContent = s.winurl;
+    $('refreshShares').style.display = s.needsShareRefresh ? '' : 'none';
+
+    const lg = $('log');
+    const atBottom = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 10;
+    const txt = s.log || '';
+    if (lg.textContent !== txt) {
+      lg.textContent = txt;
+      fitLog();
+      if (atBottom) lg.scrollTop = lg.scrollHeight;
+    }
+
+    if (!prefilled) {
+      prefilled = true;
+      if (s.configured && s.folder && s.folder !== '未设置') $('folder').value = s.folder;
+    }
+    if (!connPrefilled) {
+      connPrefilled = true;
+      const mount = s.mount || {};
+      if (mount.addr) $('winAddr').value = mount.addr;
+      if (mount.share) $('winShare').value = mount.share;
+      if (mount.user) $('winUser').value = mount.user;
+    }
+    if (s.shareOk && s.unc && s.unc !== lastCopied) {
+      lastCopied = s.unc;
+      const r = await api('copy', { text: s.unc });
+      if (r && r.ok) toast('已自动复制 Windows 访问地址:' + s.unc);
+    } else if (s.shareQueryStale && s.unc) {
+      $('url').textContent = 'Windows 访问地址(上次结果): ' + s.unc + '    (文件夹: ' + s.folder + ')';
+    }
+  } finally { refreshing = false; }
+}
+
+function setActionBusy(on) {
+  actionBusy = on;
+  document.querySelectorAll('button').forEach(b => { b.disabled = on; });
+}
+
+async function run(btn, fn, okMsg) {
+  if (actionBusy) return { ok: false, message: '请等待当前操作完成' };
+  setActionBusy(true);
+  let r;
+  try {
+    r = await fn();
+    if (r && r.message) toast(r.message);
+    else if (okMsg) toast(okMsg);
+  } catch (e) { toast('操作失败:' + e); }
+  finally { setActionBusy(false); }
+  await refresh();
+  return r;
+}
+
+async function pickFolder(btn) {
+  const r = await run(btn, () => api('pickFolder', { initial: $('folder').value }));
+  if (r && r.ok && r.path) $('folder').value = r.path;
+}
+function setup(btn) { return run(btn, () => api('setup', { folder: $('folder').value })); }
+function refreshShares(btn) { return run(btn, () => api('refresh_shares')); }
+async function revertSmb(btn) {
+  if (actionBusy) return;
+  if (!await askConfirm('将移除本应用配置的共享并恢复原访问选项。不会删除文件夹或其中的文件。继续吗?')) return;
+  return run(btn, () => api('revert_smb'));
+}
+function testWindows(btn) {
+  return run(btn, () => api('test_windows', { addr: $('winAddr').value }));
+}
+function mountWindows(btn) {
+  return run(btn, () => api('mount_windows', {
+    addr: $('winAddr').value,
+    share: $('winShare').value,
+    user: $('winUser').value
+  }));
+}
+async function unmountWindows(btn) {
+  if (actionBusy) return;
+  if (!await askConfirm('断开当前 Windows 共享挂载吗?')) return;
+  return run(btn, () => api('unmount_windows', {
+    addr: $('winAddr').value,
+    share: $('winShare').value
+  }));
+}
+async function copyUrl() {
+  if (!lastStatus) return;
+  if (!lastStatus.shareOk && !lastStatus.shareQueryStale) {
+    toast('共享当前未生效，请先重新配置。');
+    return;
+  }
+  const r = await api('copy', { text: lastStatus.unc });
+  if (r && r.ok) toast('已复制:' + lastStatus.unc);
+}
+async function openPrivacy() {
+  const r = await api('open_privacy');
+  if (!r || !r.ok) toast((r && r.message) || '无法打开系统设置');
+}
+async function quit(btn) {
+  if (actionBusy) return;
+  if (!await askConfirm('确定退出 SMB 双向互访助手吗?')) return;
+  setActionBusy(true);
+  await api('quit');
+}
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

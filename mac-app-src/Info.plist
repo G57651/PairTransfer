@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>PairTransfer</string>
+	<key>CFBundleDisplayName</key>
+	<string>SMB 双向互访助手</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.pairtransfer.mac</string>
+	<key>CFBundleExecutable</key>
+	<string>PairTransfer</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>3.2</string>
+	<key>CFBundleVersion</key>
+	<string>3.2</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSMultipleInstancesProhibited</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>用于通过系统脚本配置 SMB 共享、挂载网络卷与弹出管理员授权。</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>用于检测本机 SMB 服务并连接局域网内的 Windows 共享。</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 PairTransfer</string>
+</dict>
+</plist>
