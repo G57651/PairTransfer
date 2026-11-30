@@ -39,7 +39,7 @@
 在 [Releases](../../releases) 页面下载：
 
 - `PairTransfer.exe`：Windows 版
-- `PairTransfer-Mac-v1.0.0.dmg`：macOS 1.0.0 安装包（推荐）
+- `PairTransfer-Mac.dmg`：macOS 1.0.0 安装包（推荐）
 
 ## 快速上手（Windows）
 
