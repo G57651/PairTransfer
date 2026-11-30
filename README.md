@@ -5,7 +5,7 @@
 ## 平台支持
 
 - Windows 原生版：`PairTransfer.exe`，零第三方依赖。
-- macOS 原生版 3.2：Swift + AppKit + WebKit，通用架构 `arm64 + x86_64`，需 macOS 13 或更高版本。
+- macOS 原生版 1.0.0：Swift + AppKit + WebKit，通用架构 `arm64 + x86_64`，需 macOS 13 或更高版本。
 
 ## Windows 功能
 
@@ -17,7 +17,7 @@
 - 防火墙规则写入后回读校验，还原失败时可重试或明确放弃
 - 实时状态栏、顶部横幅和连接地址点击复制
 
-## macOS 3.2 功能与修复
+## macOS 功能与修复
 
 - 一键把 Mac 文件夹共享给 Windows
 - 使用系统实际 SMB 共享名，不再把记录名和 SMB 名混用
@@ -39,7 +39,7 @@
 在 [Releases](../../releases) 页面下载：
 
 - `PairTransfer.exe`：Windows 版
-- `PairTransfer-Mac-v3.2.dmg`：macOS 3.2 安装包（推荐）
+- `PairTransfer-Mac-v1.0.0.dmg`：macOS 1.0.0 安装包（推荐）
 
 ## 快速上手（Windows）
 
